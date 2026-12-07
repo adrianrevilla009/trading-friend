@@ -27,6 +27,7 @@ public class DailyIngestionService implements IngestMarketData {
     private final Alerter alerter;
     private final long baseBackoffMillis;
     private final java.time.Clock clock;
+    private static final int MAX_DESCRIBED = 3;
     private final Integer recentDays;
 
     public DailyIngestionService(IngestionService service, BarSource source, List<Isin> universe, String exchange,
@@ -68,7 +69,8 @@ public class DailyIngestionService implements IngestMarketData {
                         .filter(i -> i.severity() == com.adrianrevilla.trading.data.domain.QualityIssue.Severity.CRITICAL).toList();
                 long recent = critical.stream().filter(this::isRecent).count();
                 if (recent > 0) {
-                    alerter.alert(Alerter.Level.CRITICAL, "Critical data issues for " + isin.value() + ": " + recent);
+                    alerter.alert(Alerter.Level.CRITICAL,
+                            "Critical data issues for " + isin.value() + ": " + recent + describe(critical));
                 } else {
                     ok++;
                     if (!critical.isEmpty()) {
@@ -82,6 +84,13 @@ public class DailyIngestionService implements IngestMarketData {
         }
         alerter.alert(Alerter.Level.INFO, "Ingestion finished: " + ok + "/" + instruments.size() + " clean");
         return ok;
+    }
+
+    /** The first issues (type and date), so the alert says what is wrong without opening the database. */
+    private String describe(List<com.adrianrevilla.trading.data.domain.QualityIssue> critical) {
+        List<String> parts = critical.stream().filter(this::isRecent).limit(MAX_DESCRIBED)
+                .map(i -> i.type() + " " + i.date()).toList();
+        return parts.isEmpty() ? "" : " (" + String.join(", ", parts) + ")";
     }
 
     private boolean isRecent(com.adrianrevilla.trading.data.domain.QualityIssue i) {

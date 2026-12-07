@@ -10,12 +10,12 @@ public record TargetPortfolio(Map<Isin, BigDecimal> weights) {
         BigDecimal sum = BigDecimal.ZERO;
         for (BigDecimal w : weights.values()) {
             if (w.signum() < 0 || w.compareTo(BigDecimal.ONE) > 0) {
-                throw new IllegalArgumentException("Weight out of [0,1]: " + w);
+                throw new IllegalArgumentException("Weight out of [0,1]: " + w + " in " + weights);
             }
             sum = sum.add(w);
         }
         if (sum.compareTo(BigDecimal.ONE) > 0) {
-            throw new IllegalArgumentException("Weights sum above 100%: " + sum);
+            throw new IllegalArgumentException("Weights sum above 100%: " + sum + " " + weights);
         }
     }
 

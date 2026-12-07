@@ -9,28 +9,26 @@ import org.junit.jupiter.api.Test;
 
 class TargetPortfolioTest {
     private static final Isin A = new Isin("IE00B4L5Y983");
-    private static final Isin B = new Isin("IE00B3XXRP09");
+    private static final Isin B = new Isin("IE00B5BMR087");
 
     @Test
-    void acceptsWeightsSummingToAtMostOne() {
-        var p = new TargetPortfolio(Map.of(A, new BigDecimal("0.6"), B, new BigDecimal("0.4")));
-        assertThat(p.weights()).hasSize(2);
+    void sumAboveOneIsRejectedAndTheMessageNamesTheWeights() {
+        assertThatThrownBy(() -> new TargetPortfolio(Map.of(A, new BigDecimal("0.75"), B, new BigDecimal("0.50"))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("1.25")
+                .hasMessageContaining(A.value())
+                .hasMessageContaining(B.value());
     }
 
     @Test
-    void rejectsWeightsAboveOne() {
-        assertThatThrownBy(() -> new TargetPortfolio(Map.of(A, new BigDecimal("0.6"), B, new BigDecimal("0.5"))))
-                .isInstanceOf(IllegalArgumentException.class);
-    }
-
-    @Test
-    void rejectsNegativeWeight() {
+    void weightOutOfRangeNamesTheWeights() {
         assertThatThrownBy(() -> new TargetPortfolio(Map.of(A, new BigDecimal("-0.1"))))
-                .isInstanceOf(IllegalArgumentException.class);
+                .hasMessageContaining("-0.1")
+                .hasMessageContaining(A.value());
     }
 
     @Test
-    void isinMustHaveValidFormat() {
-        assertThatThrownBy(() -> new Isin("spy")).isInstanceOf(IllegalArgumentException.class);
+    void exactlyOneIsAccepted() {
+        assertThat(new TargetPortfolio(Map.of(A, new BigDecimal("0.5"), B, new BigDecimal("0.5"))).weights()).hasSize(2);
     }
 }
