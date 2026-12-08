@@ -51,7 +51,8 @@ public class ApiConfig {
     @ConditionalOnExpression("!'${trading.api.token:}'.isEmpty()")
     AgentsApiServer agentsApiServer(AgentService agents, ModeService mode, InstrumentService instruments,
             ApiProperties api, javax.sql.DataSource dataSource, CurrencyProperties currency, Clock clock,
-            com.adrianrevilla.trading.application.port.out.ArenaJournal journal)
+            com.adrianrevilla.trading.application.port.out.ArenaJournal journal,
+            com.adrianrevilla.trading.application.port.out.MonitoringQueries monitoring)
             throws IOException {
         ManageAgents commands = agents;
         QueryAgents queries = agents;
@@ -64,6 +65,7 @@ public class ApiConfig {
                 .withTaxReport(new com.adrianrevilla.trading.application.service.TaxReportService(
                         new com.adrianrevilla.trading.adapter.out.persistence.JdbcTaxTradeSource(dataSource,
                                 currency.base()), clock))
+                .withStatus(monitoring::snapshot)
                 // equity per day from the journal; cash, invested and fees rebuilt from the fills (ADR-0042)
                 .withPerformance(new com.adrianrevilla.trading.application.service.AgentPerformanceService(agents,
                         journal, new com.adrianrevilla.trading.adapter.out.persistence.JdbcAgentPerformanceReadModel(

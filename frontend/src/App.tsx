@@ -6,10 +6,14 @@ import type { FormResult } from "./components/AgentForm";
 import { AgentTable } from "./components/AgentTable";
 import { AuditPanel } from "./components/AuditPanel";
 import { CatalogPanel } from "./components/CatalogPanel";
+import { DashboardPage } from "./components/DashboardPage";
 import { PerformancePanel } from "./components/PerformancePanel";
 import { ProdSwitchDialog } from "./components/ProdSwitchDialog";
+import { Shell } from "./components/Shell";
+import type { Page } from "./components/Shell";
+import { TaxPanel } from "./components/TaxPanel";
 import { TokenGate } from "./components/TokenGate";
-import type { AddInstrumentBody, Agent, AuditEntry, CatalogAuditEntry, CatalogInstrument, Limits, ModeInfo, Strategy, UpdateInstrumentBody } from "./types";
+import type { AddInstrumentBody, Agent, AuditEntry, BotStatus, CatalogAuditEntry, CatalogInstrument, Limits, ModeInfo, Strategy, UpdateInstrumentBody } from "./types";
 
 const TOKEN_KEY = "agents-api-token";
 const API_URL: string = import.meta.env.VITE_API_URL ?? "";
@@ -21,9 +25,26 @@ interface Data {
   catalog: CatalogInstrument[];
   limits: Limits;
   agents: Agent[];
+  status: BotStatus | null;
 }
 
-type View = { kind: "prod" } | { kind: "list" } | { kind: "catalog" } | { kind: "instrument-audit"; isin: string; entries: CatalogAuditEntry[] } | { kind: "create" } | { kind: "edit"; agent: Agent } | { kind: "audit"; id: string; entries: AuditEntry[] } | { kind: "performance"; id: string };
+type View = { kind: "dashboard" } | { kind: "tax" } | { kind: "prod" } | { kind: "list" } | { kind: "catalog" } | { kind: "instrument-audit"; isin: string; entries: CatalogAuditEntry[] } | { kind: "create" } | { kind: "edit"; agent: Agent } | { kind: "audit"; id: string; entries: AuditEntry[] } | { kind: "performance"; id: string };
+
+const TITLES: Record<Page, string> = { dashboard: "Panel", agents: "Agentes", catalog: "Catálogo", tax: "Informe fiscal" };
+
+function pageOf(view: View): Page {
+  switch (view.kind) {
+    case "dashboard":
+      return "dashboard";
+    case "tax":
+      return "tax";
+    case "catalog":
+    case "instrument-audit":
+      return "catalog";
+    default:
+      return "agents";
+  }
+}
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : "Error desconocido";
@@ -34,7 +55,7 @@ export function App({ api: injected }: { api?: Api } = {}) {
   const [token, setToken] = useState<string | null>(() => sessionStorage.getItem(TOKEN_KEY));
   const api = useMemo(() => injected ?? (token === null ? null : createApi(API_URL, token, "ui")), [injected, token]);
   const [data, setData] = useState<Data | null>(null);
-  const [view, setView] = useState<View>({ kind: "list" });
+  const [view, setView] = useState<View>({ kind: "dashboard" });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -47,15 +68,17 @@ export function App({ api: injected }: { api?: Api } = {}) {
   const load = useCallback(
     async (client: Api) => {
       try {
-        const [mode, strategies, instruments, catalog, limits, agents] = await Promise.all([
+        const [mode, strategies, instruments, catalog, limits, agents, status] = await Promise.all([
           client.system(),
           client.strategies(),
           client.instruments(),
           client.catalog(),
           client.limits(),
           client.agents(),
+          // the status is a nicety: when the server does not offer it the screen still works
+          client.status().catch(() => null),
         ]);
-        setData({ mode, strategies, instruments, catalog, limits, agents });
+        setData({ mode, strategies, instruments, catalog, limits, agents, status });
         setError(null);
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) {
@@ -155,29 +178,38 @@ export function App({ api: injected }: { api?: Api } = {}) {
     );
   }
 
-  return (
-    <main>
-      <header className="bar">
-        <h1>Agentes de trading</h1>
-        <div className="row">
-          <span className="mode" aria-label="Modo">
-            Modo: <strong>{data?.mode.mode ?? "DEMO"}</strong>
-          </span>
-          {data?.mode.mode === "PROD" ? (
-            <button disabled={busy} onClick={() => backToDemo()}>
-              Volver a DEMO
-            </button>
-          ) : (
-            data?.mode.prodEnabled === true && (
-              <button disabled={busy || data.mode.lockedUntil !== null} onClick={() => setView({ kind: "prod" })}>
-                Cambiar a PROD…
-              </button>
-            )
-          )}
-          {injected === undefined && <button onClick={logout}>Salir</button>}
-        </div>
-      </header>
+  const actions = (
+    <>
+      {data?.status != null && (
+        <span className={data.status.killSwitchActive ? "pill bad" : "pill ok"} aria-label="Interruptor de emergencia">
+          {data.status.killSwitchActive ? "✕ Interruptor ACTIVO" : "✓ Interruptor apagado"}
+        </span>
+      )}
+      <span className="mode" aria-label="Modo">
+        Modo: <strong>{data?.mode.mode ?? "DEMO"}</strong>
+      </span>
+      {data?.mode.mode === "PROD" ? (
+        <button disabled={busy} onClick={() => backToDemo()}>
+          Volver a DEMO
+        </button>
+      ) : (
+        data?.mode.prodEnabled === true && (
+          <button disabled={busy || data.mode.lockedUntil !== null} onClick={() => setView({ kind: "prod" })}>
+            Cambiar a PROD…
+          </button>
+        )
+      )}
+      {injected === undefined && <button onClick={logout}>Salir</button>}
+    </>
+  );
 
+  return (
+    <Shell
+      page={pageOf(view)}
+      title={TITLES[pageOf(view)]}
+      actions={actions}
+      onNavigate={(page) => setView({ kind: page === "dashboard" ? "dashboard" : page === "agents" ? "list" : page })}
+    >
       {data?.mode.mode === "PROD" && (
         <p className="prod-banner" role="status">
           MODO PROD ACTIVO. Hoy no existe un bróker real: el ciclo diario no opera hasta volver a DEMO.
@@ -213,16 +245,23 @@ export function App({ api: injected }: { api?: Api } = {}) {
               }}
             />
           )}
+          {view.kind === "dashboard" && (
+            <DashboardPage
+              api={api}
+              agents={data.agents}
+              status={data.status}
+              onOpenAgent={(id) => setView({ kind: "performance", id })}
+              onCreate={() => setView({ kind: "create" })}
+            />
+          )}
+          {view.kind === "tax" && <TaxPanel api={api} agents={data.agents} />}
           {view.kind === "list" && (
             <section className="card">
               <div className="row between">
-                <h2>Agentes</h2>
-                <div className="row">
-                  <button onClick={() => setView({ kind: "catalog" })}>Catálogo</button>
-                  <button className="primary" onClick={() => setView({ kind: "create" })}>
-                    Crear agente
-                  </button>
-                </div>
+                <p className="muted">Cada agente opera con su estrategia, su capital y sus instrumentos.</p>
+                <button className="primary" onClick={() => setView({ kind: "create" })}>
+                  Crear agente
+                </button>
               </div>
               <AgentTable
                 agents={data.agents}
@@ -284,6 +323,6 @@ export function App({ api: injected }: { api?: Api } = {}) {
           )}
         </>
       )}
-    </main>
+    </Shell>
   );
 }
