@@ -89,7 +89,22 @@ class ApiContractTest {
                                 "0b9b4f3e-8d55-4d6a-9d3e-2f1d1c7a0001", java.time.Instant.parse("2026-12-01T21:30:05Z"), A,
                                 "BUY", new BigDecimal("10"), "FILLED", ""));
                     }
-                }));
+                }))
+                .withStatus(() -> new com.adrianrevilla.trading.application.read.Snapshot(
+                        java.time.Instant.parse("2026-12-08T10:00:00Z"), false, null,
+                        java.time.Instant.parse("2026-11-20T10:06:15Z"), java.time.LocalDate.parse("2026-12-08"),
+                        java.time.LocalDate.parse("2026-12-07"), java.time.LocalDate.parse("2026-12-02"), 0, 0, 0, 0, 3))
+                .withTaxReport((agentId, year) -> {
+                    if (year == 2025) {
+                        throw new com.adrianrevilla.trading.application.port.in.QueryTaxReport.ReportUnavailableException(
+                                "no ECB rate for 2025-03-01");
+                    }
+                    return new com.adrianrevilla.trading.application.read.TaxReportView(year, "n", new BigDecimal("1.5"),
+                            BigDecimal.ZERO, List.of(new com.adrianrevilla.trading.application.read.TaxReportView.Line(
+                                    java.time.LocalDate.parse("2026-12-02"), A, new BigDecimal("1.5"), new BigDecimal("10"),
+                                    new BigDecimal("8.5"), new BigDecimal("1.5"), BigDecimal.ZERO, new BigDecimal("1.5"),
+                                    false)));
+                });
         server.start();
     }
 

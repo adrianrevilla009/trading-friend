@@ -15,10 +15,13 @@ test("the screen works end to end in a real browser", async ({ page }) => {
 
   await page.getByLabel("Token").fill(token);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { name: "Agentes de trading" })).toBeVisible();
+  // the home page is the dashboard, with the checks of the bot
+  await expect(page.getByRole("heading", { name: "Panel" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Estado del bot" })).toBeVisible();
   await expect(page.getByLabel("Modo")).toContainText("DEMO");
 
-  // create
+  // create (from the agents page)
+  await page.getByRole("button", { name: "Agentes", exact: true }).click();
   await page.getByRole("button", { name: "Crear agente" }).click();
   const form = page.getByRole("form", { name: "Crear agente" });
   await form.getByLabel("Identificador").fill("ui-hold");
@@ -34,6 +37,18 @@ test("the screen works end to end in a real browser", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Reanudar ui-hold" })).toBeVisible();
   await page.getByRole("button", { name: "Reanudar ui-hold" }).click();
   await expect(page.getByRole("button", { name: "Parar ui-hold" })).toBeVisible();
+
+  // the performance panel opens for an agent that has not run a cycle yet
+  await page.getByRole("button", { name: "Rendimiento de ui-hold" }).click();
+  await expect(page.getByRole("heading", { name: "Rendimiento de ui-hold" })).toBeVisible();
+  await expect(page.getByText(/Todavía no hay ningún día registrado/)).toBeVisible();
+  await page.getByRole("button", { name: "Cerrar" }).click();
+
+  // the tax report page answers (no sales yet: the message says so, or the report is unavailable and says why)
+  await page.getByRole("button", { name: "Informe fiscal" }).click();
+  await page.getByRole("button", { name: "Calcular" }).click();
+  await expect(page.getByText(/no ha vendido nada|Aviso|aviso/).first()).toBeVisible();
+  await page.getByRole("button", { name: "Agentes", exact: true }).click();
 
   // the audit trail shows the changes
   await page.getByRole("button", { name: "Historial de ui-hold" }).click();

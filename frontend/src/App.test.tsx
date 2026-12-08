@@ -48,6 +48,21 @@ function fakeApi(agents: Agent[] = [trendAgent]): { api: Api; mocks: Record<stri
     stopAgent: vi.fn().mockResolvedValue({ ...trendAgent, state: "STOPPED" }),
     resumeAgent: vi.fn().mockResolvedValue(trendAgent),
     escalateAgent: vi.fn().mockResolvedValue({ ...trendAgent, capital: 80, steps: [] }),
+    status: vi.fn().mockResolvedValue({
+      takenAt: "2026-12-08T10:00:00Z",
+      killSwitchActive: false,
+      killSwitchReason: null,
+      killSwitchChangedAt: null,
+      lastBarDate: "2026-12-08",
+      lastTradingDay: "2026-12-07",
+      lastArenaDay: null,
+      openOrders: 0,
+      staleUnknownOrders: 0,
+      stuckTradingDays: 0,
+      failedTradingDays: 0,
+      criticalIssues30d: 3,
+    }),
+    taxReport: vi.fn().mockResolvedValue({ year: 2026, notice: "aviso", netComputableEur: 1.5, totalDeferredEur: 0, sales: [] }),
     performance: vi.fn().mockResolvedValue({
       agentId: "trend-a",
       capital: 40,
@@ -66,6 +81,13 @@ function fakeApi(agents: Agent[] = [trendAgent]): { api: Api; mocks: Record<stri
 beforeEach(() => {
   sessionStorage.clear();
 });
+
+/** The home page is the dashboard; most of these tests are about the agents page. */
+async function renderAgents(api: Api) {
+  const result = render(<App api={api} />);
+  await userEvent.setup().click(await screen.findByRole("button", { name: "Agentes" }));
+  return result;
+}
 
 describe("App", () => {
   it("asks for the token first and keeps it only in the session", async () => {
@@ -97,9 +119,34 @@ describe("App", () => {
     vi.unstubAllGlobals();
   });
 
+  it("opens on the dashboard and moves between the pages with the side navigation", async () => {
+    const { api, mocks } = fakeApi();
+    const user = userEvent.setup();
+    render(<App api={api} />);
+
+    expect(await screen.findByRole("heading", { name: "Panel" })).toBeInTheDocument();
+    expect(await screen.findByRole("list", { name: "Estado del bot" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Panel" })).toHaveAttribute("aria-current", "page");
+    expect(mocks.status).toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Informe fiscal" }));
+    expect(await screen.findByRole("heading", { name: "Informe fiscal" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Calcular" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Catálogo" }));
+    expect(await screen.findByRole("heading", { name: "Catálogo" })).toBeInTheDocument();
+  });
+
+  it("still works when the server does not offer the status", async () => {
+    const { api, mocks } = fakeApi();
+    mocks["status"]?.mockRejectedValue(new ApiError(404, "not found"));
+    render(<App api={api} />);
+    expect(await screen.findByText(/No se pudo leer el estado del bot/)).toBeInTheDocument();
+  });
+
   it("lists the agents with their state", async () => {
     const { api } = fakeApi([trendAgent, { ...trendAgent, id: "hold-b", strategyId: "buy-and-hold", state: "STOPPED" }]);
-    render(<App api={api} />);
+    await renderAgents(api);
 
     expect(await screen.findByText("trend-a")).toBeInTheDocument();
     const stoppedRow = screen.getByText("hold-b").closest("tr") as HTMLElement;
@@ -108,14 +155,14 @@ describe("App", () => {
   });
 
   it("shows a friendly message when there are no agents", async () => {
-    render(<App api={fakeApi([]).api} />);
+    await renderAgents(fakeApi([]).api);
     expect(await screen.findByText(/Todavía no hay agentes/)).toBeInTheDocument();
   });
 
   it("shows the performance of an agent and goes back to the list", async () => {
     const { api, mocks } = fakeApi();
     const user = userEvent.setup();
-    render(<App api={api} />);
+    await renderAgents(api);
 
     await user.click(await screen.findByRole("button", { name: "Rendimiento de trend-a" }));
 
@@ -128,7 +175,7 @@ describe("App", () => {
   it("stops an agent and reloads the list", async () => {
     const { api, mocks } = fakeApi();
     const user = userEvent.setup();
-    render(<App api={api} />);
+    await renderAgents(api);
 
     await user.click(await screen.findByRole("button", { name: "Parar trend-a" }));
 
@@ -139,7 +186,7 @@ describe("App", () => {
   it("creates an agent from the form, goes back to the list and reloads", async () => {
     const { api, mocks } = fakeApi([]);
     const user = userEvent.setup();
-    render(<App api={api} />);
+    await renderAgents(api);
 
     await user.click(await screen.findByRole("button", { name: "Crear agente" }));
     await user.type(screen.getByLabelText("Identificador"), "hold-a");
@@ -165,7 +212,7 @@ describe("App", () => {
     const { api, mocks } = fakeApi([]);
     mocks.createAgent!.mockRejectedValue(new ApiError(409, "agent already exists: hold-a"));
     const user = userEvent.setup();
-    render(<App api={api} />);
+    await renderAgents(api);
 
     await user.click(await screen.findByRole("button", { name: "Crear agente" }));
     await user.type(screen.getByLabelText("Identificador"), "hold-a");
@@ -180,7 +227,7 @@ describe("App", () => {
   it("opens the history of an agent", async () => {
     const { api, mocks } = fakeApi();
     const user = userEvent.setup();
-    render(<App api={api} />);
+    await renderAgents(api);
 
     await user.click(await screen.findByRole("button", { name: "Historial de trend-a" }));
 
@@ -224,7 +271,7 @@ describe("App", () => {
     mocks.escalateAgent!.mockRejectedValueOnce(new ApiError(409, "the next step is due after 90 days and agent trend-a has 3 so far"));
     const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
     const user = userEvent.setup();
-    render(<App api={api} />);
+    await renderAgents(api);
 
     await user.click(await screen.findByRole("button", { name: "Subir de paso trend-a" }));
     expect(mocks.escalateAgent).not.toHaveBeenCalled();

@@ -174,3 +174,41 @@ export interface OrderRow {
   state: string;
   note: string;
 }
+
+/** GET /api/system/status: the operational snapshot of the bot (no amounts, no secrets). */
+export interface BotStatus {
+  takenAt: string;
+  killSwitchActive: boolean;
+  killSwitchReason: string | null;
+  killSwitchChangedAt: string | null;
+  lastBarDate: string | null;
+  lastTradingDay: string | null;
+  lastArenaDay: string | null;
+  openOrders: number;
+  staleUnknownOrders: number;
+  stuckTradingDays: number;
+  failedTradingDays: number;
+  criticalIssues30d: number;
+}
+
+/** One sale of the tax report, in euros. */
+export interface TaxLine {
+  date: string;
+  isin: string;
+  quantity: number;
+  proceedsEur: number;
+  costBasisEur: number;
+  gainLossEur: number;
+  deferredLossEur: number;
+  computableEur: number;
+  provisional: boolean;
+}
+
+/** GET /api/agents/{id}/tax/{year} (ADR-0039). */
+export interface TaxReport {
+  year: number;
+  notice: string;
+  netComputableEur: number;
+  totalDeferredEur: number;
+  sales: TaxLine[];
+}

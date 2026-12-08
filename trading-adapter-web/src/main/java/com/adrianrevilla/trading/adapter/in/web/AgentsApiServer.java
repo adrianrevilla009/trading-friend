@@ -7,6 +7,7 @@ import com.adrianrevilla.trading.application.port.in.ManageMode;
 import com.adrianrevilla.trading.application.port.in.QueryAgents;
 import com.adrianrevilla.trading.application.port.in.QueryInstruments;
 import com.adrianrevilla.trading.application.port.in.QueryTaxReport;
+import com.adrianrevilla.trading.application.read.Snapshot;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.StreamWriteFeature;
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -24,6 +25,7 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -38,6 +40,7 @@ import java.util.regex.Pattern;
  *
  * <pre>
  * GET  /api/system                 mode and available modes
+ * GET  /api/system/status          operational state of the bot (kill switch, last data, open orders...); 404 when not enabled
  * PUT  /api/system/mode            {"mode":"DEMO"}; PROD is refused (409): it has its own two steps
  * POST /api/system/prod/challenge   step one to PROD (409 while the feature flag is off, 423 when locked)
  * POST /api/system/prod/confirm     step two: {"challengeId","code","phrase"} (403 for any wrong factor)
@@ -110,6 +113,7 @@ public final class AgentsApiServer {
     private final QueryInstruments catalogQueries;
     private volatile QueryTaxReport taxReport;
     private volatile QueryAgentPerformance performance;
+    private volatile Supplier<Snapshot> status;
     private final byte[] token;
     private final String allowedOrigin;
 
@@ -166,6 +170,12 @@ public final class AgentsApiServer {
     /** Enables {@code GET /api/agents/{id}/performance} and {@code /orders}; without it those routes answer 404. */
     public AgentsApiServer withPerformance(QueryAgentPerformance performance) {
         this.performance = performance;
+        return this;
+    }
+
+    /** Enables {@code GET /api/system/status}: the same snapshot as the status server, without amounts or secrets. */
+    public AgentsApiServer withStatus(Supplier<Snapshot> status) {
+        this.status = status;
         return this;
     }
 
@@ -228,6 +238,9 @@ public final class AgentsApiServer {
         if (p.length == 3 && p[2].equals("system")) {
             allow(method, "GET");
             reply(ex, 200, mode.current());
+        } else if (p.length == 4 && p[2].equals("system") && p[3].equals("status") && status != null) {
+            allow(method, "GET");
+            reply(ex, 200, status.get());
         } else if (p.length == 4 && p[2].equals("system") && p[3].equals("mode")) {
             allow(method, "PUT");
             ModeRequest req = body(ex, ModeRequest.class);

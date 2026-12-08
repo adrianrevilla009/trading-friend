@@ -2,6 +2,7 @@ import type {
   AddInstrumentBody,
   Agent,
   AuditEntry,
+  BotStatus,
   CatalogAuditEntry,
   CatalogInstrument,
   CreateAgentBody,
@@ -11,6 +12,7 @@ import type {
   Performance,
   ProdChallenge,
   Strategy,
+  TaxReport,
   UpdateAgentBody,
   UpdateInstrumentBody,
 } from "./types";
@@ -68,6 +70,7 @@ export function createApi(baseUrl: string, token: string, actor?: string) {
   const enc = encodeURIComponent;
   return {
     system: () => request<ModeInfo>("GET", "/api/system"),
+    status: () => request<BotStatus>("GET", "/api/system/status"),
     setMode: (mode: string) => request<ModeInfo>("PUT", "/api/system/mode", { mode }),
     requestProd: () => request<ProdChallenge>("POST", "/api/system/prod/challenge"),
     confirmProd: (challengeId: string, code: string, phrase: string) =>
@@ -88,6 +91,7 @@ export function createApi(baseUrl: string, token: string, actor?: string) {
     escalateAgent: (id: string) => request<Agent>("POST", `/api/agents/${enc(id)}/escalate`),
     performance: (id: string) => request<Performance>("GET", `/api/agents/${enc(id)}/performance`),
     orders: (id: string, limit = 100) => request<OrderRow[]>("GET", `/api/agents/${enc(id)}/orders?limit=${limit}`),
+    taxReport: (id: string, year: number) => request<TaxReport>("GET", `/api/agents/${enc(id)}/tax/${year}`),
     audit: (id: string) => request<AuditEntry[]>("GET", `/api/agents/${enc(id)}/audit`),
   };
 }
