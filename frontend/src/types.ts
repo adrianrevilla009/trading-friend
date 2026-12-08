@@ -134,3 +134,43 @@ export interface UpdateInstrumentBody {
   clearBrokerId?: boolean;
   active?: boolean;
 }
+
+/** One trading day of an agent: equity at its close and the fill totals up to that day (ADR-0042). */
+export interface PerformancePoint {
+  day: string;
+  equity: number;
+  cash: number;
+  invested: number;
+  fees: number;
+}
+
+/** The latest day of the series; every field is null while the agent has not recorded a day. */
+export interface PerformanceSummary {
+  day: string | null;
+  equity: number | null;
+  profit: number | null;
+  profitPct: number | null;
+  cash: number | null;
+  invested: number | null;
+  fees: number | null;
+  maxDrawdown: number | null;
+}
+
+/** GET /api/agents/{id}/performance. Cash, invested and fees are an estimate rebuilt from the fills. */
+export interface Performance {
+  agentId: string;
+  capital: number;
+  summary: PerformanceSummary;
+  points: PerformancePoint[];
+}
+
+/** GET /api/agents/{id}/orders. */
+export interface OrderRow {
+  id: string;
+  createdAt: string;
+  isin: string;
+  side: "BUY" | "SELL";
+  amount: number;
+  state: string;
+  note: string;
+}

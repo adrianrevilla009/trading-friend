@@ -7,6 +7,8 @@ import type {
   CreateAgentBody,
   Limits,
   ModeInfo,
+  OrderRow,
+  Performance,
   ProdChallenge,
   Strategy,
   UpdateAgentBody,
@@ -84,6 +86,8 @@ export function createApi(baseUrl: string, token: string, actor?: string) {
     stopAgent: (id: string) => request<Agent>("POST", `/api/agents/${enc(id)}/stop`),
     resumeAgent: (id: string) => request<Agent>("POST", `/api/agents/${enc(id)}/resume`),
     escalateAgent: (id: string) => request<Agent>("POST", `/api/agents/${enc(id)}/escalate`),
+    performance: (id: string) => request<Performance>("GET", `/api/agents/${enc(id)}/performance`),
+    orders: (id: string, limit = 100) => request<OrderRow[]>("GET", `/api/agents/${enc(id)}/orders?limit=${limit}`),
     audit: (id: string) => request<AuditEntry[]>("GET", `/api/agents/${enc(id)}/audit`),
   };
 }

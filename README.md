@@ -119,6 +119,7 @@ Lo que falta implementar o probar antes de encender nada. Las verificaciones con
 
 - [x] Decidido: universo multiactivo y configurable, acciones y ETFs de cualquier mercado ([ADR-0034](docs/adr/0034-universo-multiactivo-configurable.md)).
 - [x] Catálogo de instrumentos en la base de datos, gestionado por la API, con el universo recomendado como semilla (ADR-0034).
+- [x] Pantalla de rendimiento por agente: valor total, ganancia, efectivo, invertido y comisiones en gráficas, tabla y órdenes ([ADR-0042](docs/adr/0042-rendimiento-de-un-agente-en-la-pantalla.md)). El efectivo, lo invertido y las comisiones son una estimación; falta comparar con el *benchmark* y probarlo con datos reales de la demo. Pendiente en la pantalla: panel de estado del bot, informe fiscal y cierre de posiciones.
 - [x] Pantalla del catálogo (alta, edición, id de eToro, activar y desactivar, historial) y nombres del catálogo en el selector de universo del formulario de agentes. La prueba e2e contra el bot real corre solo en CI.
 - [x] Calendario por bolsa en la validación de datos (Xetra, EE. UU. y Euronext; el resto, solo días laborables) y fecha de sesión de Yahoo en la hora de la bolsa. **Sin verificar** contra los calendarios oficiales.
 - [x] Un agente con instrumentos de varias bolsas solo opera los días en que todas tienen barra: decidido y documentado en [ADR-0036](docs/adr/0036-dias-con-varias-bolsas.md) (no se arrastran precios).

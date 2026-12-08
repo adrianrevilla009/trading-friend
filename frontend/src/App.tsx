@@ -6,6 +6,7 @@ import type { FormResult } from "./components/AgentForm";
 import { AgentTable } from "./components/AgentTable";
 import { AuditPanel } from "./components/AuditPanel";
 import { CatalogPanel } from "./components/CatalogPanel";
+import { PerformancePanel } from "./components/PerformancePanel";
 import { ProdSwitchDialog } from "./components/ProdSwitchDialog";
 import { TokenGate } from "./components/TokenGate";
 import type { AddInstrumentBody, Agent, AuditEntry, CatalogAuditEntry, CatalogInstrument, Limits, ModeInfo, Strategy, UpdateInstrumentBody } from "./types";
@@ -22,7 +23,7 @@ interface Data {
   agents: Agent[];
 }
 
-type View = { kind: "prod" } | { kind: "list" } | { kind: "catalog" } | { kind: "instrument-audit"; isin: string; entries: CatalogAuditEntry[] } | { kind: "create" } | { kind: "edit"; agent: Agent } | { kind: "audit"; id: string; entries: AuditEntry[] };
+type View = { kind: "prod" } | { kind: "list" } | { kind: "catalog" } | { kind: "instrument-audit"; isin: string; entries: CatalogAuditEntry[] } | { kind: "create" } | { kind: "edit"; agent: Agent } | { kind: "audit"; id: string; entries: AuditEntry[] } | { kind: "performance"; id: string };
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : "Error desconocido";
@@ -231,6 +232,7 @@ export function App({ api: injected }: { api?: Api } = {}) {
                 onEscalate={escalate}
                 onEdit={(agent) => setView({ kind: "edit", agent })}
                 onAudit={(id) => void showAudit(id)}
+                onPerformance={(id) => setView({ kind: "performance", id })}
               />
             </section>
           )}
@@ -273,6 +275,9 @@ export function App({ api: injected }: { api?: Api } = {}) {
               onSubmit={(r) => void submit(r)}
               onCancel={() => setView({ kind: "list" })}
             />
+          )}
+          {view.kind === "performance" && (
+            <PerformancePanel api={api} agentId={view.id} onClose={() => setView({ kind: "list" })} />
           )}
           {view.kind === "audit" && (
             <AuditPanel agentId={view.id} entries={view.entries} onClose={() => setView({ kind: "list" })} />

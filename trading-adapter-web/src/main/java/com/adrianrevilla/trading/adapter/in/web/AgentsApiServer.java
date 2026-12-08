@@ -1,6 +1,7 @@
 package com.adrianrevilla.trading.adapter.in.web;
 
 import com.adrianrevilla.trading.application.port.in.ManageAgents;
+import com.adrianrevilla.trading.application.port.in.QueryAgentPerformance;
 import com.adrianrevilla.trading.application.port.in.ManageInstruments;
 import com.adrianrevilla.trading.application.port.in.ManageMode;
 import com.adrianrevilla.trading.application.port.in.QueryAgents;
@@ -10,6 +11,8 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.StreamWriteFeature;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.MapperFeature;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.sun.net.httpserver.HttpExchange;
@@ -53,6 +56,8 @@ import java.util.regex.Pattern;
  * POST /api/agents/{id}/resume     send orders again from the next cycle
  * POST /api/agents/{id}/escalate   confirm the next escalation step (409 if none is left or it is not due yet)
  * GET  /api/agents/{id}/audit      who changed what
+ * GET  /api/agents/{id}/performance equity, cash, invested and fees per day plus a summary (ADR-0042); 404 when not enabled
+ * GET  /api/agents/{id}/orders?limit=  newest orders of the agent (default 100, at most 500); 404 when not enabled
  * GET  /api/agents/{id}/tax/{year} sales of the year in euros (FIFO, two-month rule); 409 if an ECB rate is missing; 404 when not enabled
  * </pre>
  *
@@ -71,6 +76,9 @@ public final class AgentsApiServer {
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
             .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
             .enable(StreamWriteFeature.WRITE_BIGDECIMAL_AS_PLAIN)
+            // dates and instants as ISO-8601 text (the tax report and the performance views carry them)
+            .addModule(new JavaTimeModule())
+            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
             .build();
 
     private record ModeRequest(String mode) {
@@ -101,6 +109,7 @@ public final class AgentsApiServer {
     private final ManageInstruments catalogCommands;
     private final QueryInstruments catalogQueries;
     private volatile QueryTaxReport taxReport;
+    private volatile QueryAgentPerformance performance;
     private final byte[] token;
     private final String allowedOrigin;
 
@@ -151,6 +160,12 @@ public final class AgentsApiServer {
     /** Enables {@code GET /api/agents/{id}/tax/{year}}; without it that route answers 404. */
     public AgentsApiServer withTaxReport(QueryTaxReport taxReport) {
         this.taxReport = taxReport;
+        return this;
+    }
+
+    /** Enables {@code GET /api/agents/{id}/performance} and {@code /orders}; without it those routes answer 404. */
+    public AgentsApiServer withPerformance(QueryAgentPerformance performance) {
+        this.performance = performance;
         return this;
     }
 
@@ -270,6 +285,12 @@ public final class AgentsApiServer {
                 throw new ApiError(400, "year must be a number");
             }
             reply(ex, 200, taxReport.report(p[3], year));
+        } else if (p.length == 5 && p[2].equals("agents") && p[4].equals("performance") && performance != null) {
+            allow(method, "GET");
+            reply(ex, 200, performance.performance(p[3]));
+        } else if (p.length == 5 && p[2].equals("agents") && p[4].equals("orders") && performance != null) {
+            allow(method, "GET");
+            reply(ex, 200, performance.orders(p[3], limitOf(ex.getRequestURI().getRawQuery())));
         } else if (p.length == 5 && p[2].equals("agents") && p[4].equals("audit")) {
             allow(method, "GET");
             reply(ex, 200, queries.audit(p[3]));
@@ -301,6 +322,22 @@ public final class AgentsApiServer {
         } else {
             throw new ApiError(404, "not found");
         }
+    }
+
+    private static int limitOf(String query) {
+        if (query == null || query.isEmpty()) {
+            return 100;
+        }
+        for (String pair : query.split("&")) {
+            if (pair.startsWith("limit=")) {
+                try {
+                    return Integer.parseInt(pair.substring(6));
+                } catch (NumberFormatException e) {
+                    throw new ApiError(400, "limit must be a number");
+                }
+            }
+        }
+        return 100;
     }
 
     private static void allow(String method, String expected) {

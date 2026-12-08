@@ -8,10 +8,11 @@ interface Props {
   onEscalate: (agent: Agent) => void;
   onEdit: (agent: Agent) => void;
   onAudit: (id: string) => void;
+  onPerformance: (id: string) => void;
 }
 
 /** One row per agent with its actions. Stopping keeps the positions: it only stops new orders. */
-export function AgentTable({ agents, busy, onStop, onResume, onEscalate, onEdit, onAudit }: Props) {
+export function AgentTable({ agents, busy, onStop, onResume, onEscalate, onEdit, onAudit, onPerformance }: Props) {
   if (agents.length === 0) {
     return <p className="empty">Todavía no hay agentes. Crea el primero con el botón de arriba.</p>;
   }
@@ -56,6 +57,9 @@ export function AgentTable({ agents, busy, onStop, onResume, onEscalate, onEdit,
               )}
               <button disabled={busy} onClick={() => onEdit(a)} aria-label={`Editar ${a.id}`}>
                 Editar
+              </button>
+              <button disabled={busy} onClick={() => onPerformance(a.id)} aria-label={`Rendimiento de ${a.id}`}>
+                Rendimiento
               </button>
               <button disabled={busy} onClick={() => onAudit(a.id)} aria-label={`Historial de ${a.id}`}>
                 Historial

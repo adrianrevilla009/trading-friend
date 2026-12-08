@@ -19,7 +19,7 @@ const agent = (over: Partial<Agent> = {}): Agent => ({
 });
 
 function table(agents: Agent[], busy = false) {
-  const handlers = { onStop: vi.fn(), onResume: vi.fn(), onEscalate: vi.fn(), onEdit: vi.fn(), onAudit: vi.fn() };
+  const handlers = { onStop: vi.fn(), onResume: vi.fn(), onEscalate: vi.fn(), onEdit: vi.fn(), onAudit: vi.fn(), onPerformance: vi.fn() };
   render(<AgentTable agents={agents} busy={busy} {...handlers} />);
   return { ...handlers, user: userEvent.setup() };
 }
@@ -155,5 +155,11 @@ describe("TokenGate", () => {
   it("shows the error it is given as an alert", () => {
     render(<TokenGate onSubmit={() => {}} error="Token incorrecto." />);
     expect(screen.getByRole("alert")).toHaveTextContent("Token incorrecto.");
+  });
+
+  it("opens the performance of the agent", async () => {
+    const { onPerformance, user } = table([agent()]);
+    await user.click(screen.getByRole("button", { name: "Rendimiento de trend-a" }));
+    expect(onPerformance).toHaveBeenCalledWith("trend-a");
   });
 });
