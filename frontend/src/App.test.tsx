@@ -48,6 +48,16 @@ function fakeApi(agents: Agent[] = [trendAgent]): { api: Api; mocks: Record<stri
     stopAgent: vi.fn().mockResolvedValue({ ...trendAgent, state: "STOPPED" }),
     resumeAgent: vi.fn().mockResolvedValue(trendAgent),
     escalateAgent: vi.fn().mockResolvedValue({ ...trendAgent, capital: 80, steps: [] }),
+    performance: vi.fn().mockResolvedValue({
+      agentId: "trend-a",
+      capital: 40,
+      summary: { day: "2026-12-02", equity: 41, profit: 1, profitPct: 0.025, cash: 29, invested: 10, fees: 1, maxDrawdown: 0 },
+      points: [
+        { day: "2026-12-01", equity: 40, cash: 29, invested: 10, fees: 1 },
+        { day: "2026-12-02", equity: 41, cash: 29, invested: 10, fees: 1 },
+      ],
+    }),
+    orders: vi.fn().mockResolvedValue([]),
     audit: vi.fn().mockResolvedValue([{ agentId: "trend-a", actor: "api:ui", field: "created", oldValue: null, newValue: "trend" }]),
   };
   return { api: mocks as unknown as Api, mocks };
@@ -100,6 +110,19 @@ describe("App", () => {
   it("shows a friendly message when there are no agents", async () => {
     render(<App api={fakeApi([]).api} />);
     expect(await screen.findByText(/Todavía no hay agentes/)).toBeInTheDocument();
+  });
+
+  it("shows the performance of an agent and goes back to the list", async () => {
+    const { api, mocks } = fakeApi();
+    const user = userEvent.setup();
+    render(<App api={api} />);
+
+    await user.click(await screen.findByRole("button", { name: "Rendimiento de trend-a" }));
+
+    expect(await screen.findByRole("heading", { name: "Rendimiento de trend-a" })).toBeInTheDocument();
+    expect(mocks.performance).toHaveBeenCalledWith("trend-a");
+    await user.click(screen.getByRole("button", { name: "Cerrar" }));
+    expect(await screen.findByRole("heading", { name: "Agentes" })).toBeInTheDocument();
   });
 
   it("stops an agent and reloads the list", async () => {

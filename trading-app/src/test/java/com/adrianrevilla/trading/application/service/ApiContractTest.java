@@ -57,7 +57,39 @@ class ApiContractTest {
                 ProdSwitchPolicy.enabled("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", Duration.ofMinutes(2), 3,
                         Duration.ofMinutes(15)), Clock.systemUTC());
         server = new AgentsApiServer(agents, agents, mode, instruments, instruments, TOKEN, 0, "http://localhost:5173",
-                "127.0.0.1");
+                "127.0.0.1")
+                .withPerformance(new AgentPerformanceService(agents, new com.adrianrevilla.trading.application.port.out.ArenaJournal() {
+                    @Override
+                    public void record(com.adrianrevilla.trading.arena.domain.DayReport report) {
+                        throw new UnsupportedOperationException();
+                    }
+
+                    @Override
+                    public java.util.Map<java.time.LocalDate, BigDecimal> equity(String agentId) {
+                        var m = new java.util.TreeMap<java.time.LocalDate, BigDecimal>();
+                        m.put(java.time.LocalDate.parse("2026-12-01"), new BigDecimal("40"));
+                        m.put(java.time.LocalDate.parse("2026-12-02"), new BigDecimal("41"));
+                        return m;
+                    }
+
+                    @Override
+                    public String lastStatus(String agentId) {
+                        return null;
+                    }
+                }, new com.adrianrevilla.trading.application.port.out.AgentPerformanceReadModel() {
+                    @Override
+                    public List<com.adrianrevilla.trading.application.port.out.AgentPerformanceReadModel.DayFlow> flows(String agentId) {
+                        return List.of(new com.adrianrevilla.trading.application.port.out.AgentPerformanceReadModel.DayFlow(java.time.LocalDate.parse("2026-12-01"), new BigDecimal("10"),
+                                BigDecimal.ZERO, BigDecimal.ONE));
+                    }
+
+                    @Override
+                    public List<com.adrianrevilla.trading.application.read.OrderRowView> orders(String agentId, int limit) {
+                        return List.of(new com.adrianrevilla.trading.application.read.OrderRowView(
+                                "0b9b4f3e-8d55-4d6a-9d3e-2f1d1c7a0001", java.time.Instant.parse("2026-12-01T21:30:05Z"), A,
+                                "BUY", new BigDecimal("10"), "FILLED", ""));
+                    }
+                }));
         server.start();
     }
 

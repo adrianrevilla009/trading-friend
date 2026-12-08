@@ -50,7 +50,8 @@ public class ApiConfig {
     @Bean(initMethod = "start", destroyMethod = "stop")
     @ConditionalOnExpression("!'${trading.api.token:}'.isEmpty()")
     AgentsApiServer agentsApiServer(AgentService agents, ModeService mode, InstrumentService instruments,
-            ApiProperties api, javax.sql.DataSource dataSource, CurrencyProperties currency, Clock clock)
+            ApiProperties api, javax.sql.DataSource dataSource, CurrencyProperties currency, Clock clock,
+            com.adrianrevilla.trading.application.port.out.ArenaJournal journal)
             throws IOException {
         ManageAgents commands = agents;
         QueryAgents queries = agents;
@@ -62,6 +63,10 @@ public class ApiConfig {
                 // the books are in the base currency; the tax report converts them with the official ECB rates (ADR-0039)
                 .withTaxReport(new com.adrianrevilla.trading.application.service.TaxReportService(
                         new com.adrianrevilla.trading.adapter.out.persistence.JdbcTaxTradeSource(dataSource,
-                                currency.base()), clock));
+                                currency.base()), clock))
+                // equity per day from the journal; cash, invested and fees rebuilt from the fills (ADR-0042)
+                .withPerformance(new com.adrianrevilla.trading.application.service.AgentPerformanceService(agents,
+                        journal, new com.adrianrevilla.trading.adapter.out.persistence.JdbcAgentPerformanceReadModel(
+                                dataSource)));
     }
 }
