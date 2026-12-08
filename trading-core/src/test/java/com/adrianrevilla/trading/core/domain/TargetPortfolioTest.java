@@ -31,4 +31,9 @@ class TargetPortfolioTest {
     void exactlyOneIsAccepted() {
         assertThat(new TargetPortfolio(Map.of(A, new BigDecimal("0.5"), B, new BigDecimal("0.5"))).weights()).hasSize(2);
     }
+
+    @Test
+    void isinMustHaveValidFormat() {
+        assertThatThrownBy(() -> new Isin("spy")).isInstanceOf(IllegalArgumentException.class);
+    }
 }
