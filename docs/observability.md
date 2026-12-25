@@ -157,5 +157,5 @@ alternativa para practicar; no se usa en este despliegue.
 - **Todo el apartado de la VM**: `terraform validate` y Trivy pasan y la plantilla de cloud-init se renderiza, pero **nunca se ha
   aplicado** ni se ha arrancado una VM. `ship-backups.sh` (contenedor de Azure CLI con identidad gestionada) y `deploy.sh`
   (verificación cosign) tampoco se han ejecutado contra Azure ni contra una imagen publicada. Esperar algún ajuste al primer uso.
-- Las imágenes fijadas dentro de `scripts/` (Azure CLI, cosign) no las actualiza Dependabot: revisarlas a mano de vez en cuando.
+- Las imágenes fijadas dentro de `scripts/` (Azure CLI, cosign) tampoco se actualizan solas: revisarlas a mano de vez en cuando.
 - Sin la subida a Azure, las copias viven en un volumen de la misma máquina y no protegen de perder el disco.
