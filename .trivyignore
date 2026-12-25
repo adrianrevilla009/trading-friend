@@ -2,3 +2,9 @@
 # it, and an expiry date after which the scan fails again. Empty is the goal.
 #
 # Format:   CVE-XXXX-NNNN exp:2026-12-31   # reason, accepted by <name>, <date>
+
+# spring-beans 6.2.19, denial of service through data binding. Does not apply: it needs property paths supplied by a user, and the
+# bot has no Spring web layer (its HTTP servers are the JDK's and bind nothing with Spring); Spring only binds its own
+# configuration. The open source fix is 7.0.9 (Spring Boot 4); 6.2.20 is for Enterprise Support only. See ADR-0044.
+# Accepted by Adrian on merging the pull request that adds this line, 2026-12-25.
+CVE-2026-59282 exp:2027-03-31

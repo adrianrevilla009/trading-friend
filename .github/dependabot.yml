@@ -1,13 +1,14 @@
 version: 2
 
-# Dependency updates arrive as PRs and go through the same pipeline as any change. Security updates are separate
-# and immediate (enable "Dependabot security updates" in the repository settings).
+# Weekly version updates are switched off (ADR-0044): a limit of 0 opens no pull requests. The ignore rules and groups stay
+# because they record what is known to break. To switch an ecosystem back on, give it a limit above 0.
+# Security updates are not controlled here: they are a repository setting (Settings > Advanced Security).
 updates:
   - package-ecosystem: maven
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     commit-message:
       prefix: "build(deps)"
     # Majors that need a planned migration are not automatic (see docs/ci-cd.md).
@@ -29,6 +30,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     commit-message:
       prefix: "ci(deps)"
     groups:
@@ -39,6 +41,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     # The runtime is Java 21 (what tests and scans cover). Changing the JDK is a decision, not a bump.
     ignore:
       - dependency-name: "maven"
@@ -54,6 +57,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     ignore:
       # The database major is a migration, not a bump.
       - dependency-name: "postgres"
@@ -69,6 +73,7 @@ updates:
     directory: /infra/terraform
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     # Provider majors only once the code has been applied for real.
     ignore:
       - dependency-name: "hashicorp/azurerm"
@@ -80,7 +85,7 @@ updates:
     directory: /frontend
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     commit-message:
       prefix: "build(deps)"
     # Majors are a planned migration, not an automatic bump (see docs/ci-cd.md).

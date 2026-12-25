@@ -11,7 +11,7 @@ promoción está escrito y validado en sintaxis, pero aún no se ha ejecutado de
 | Tests | Maven + JUnit + Testcontainers (PostgreSQL real) | Resumen de cobertura (JaCoCo) en cada ejecución |
 | Convención de commits | Conventional Commits: título del PR (CI) y hook `commit-msg` | Los squash merge usan el título del PR como mensaje |
 | Secretos | gitleaks (historial completo) + Trivy (secretos) + secret scanning de GitHub con push protection + hook local | El allowlist de gitleaks es por valor exacto, no por carpeta |
-| Vulnerabilidades de dependencias | Trivy sobre la **imagen** (lo que de verdad se ejecuta) + dependency-review en PR + Dependabot | Falla ante HIGH o CRITICAL con corrección disponible |
+| Vulnerabilidades de dependencias | Trivy sobre la **imagen** (lo que de verdad se ejecuta) + dependency-review en PR | Falla ante HIGH o CRITICAL con corrección disponible |
 | Reglas de build | Maven Enforcer: librerías prohibidas (Lombok, log4j 1, commons-collections 3, joda-time), versiones de plugin fijadas, y **Spring, Jackson, JDBC y Micrometer prohibidos en los módulos de dominio y aplicación** (también de forma transitiva) | Política de la fábrica `maven-enforcer` |
 | Arquitectura | ArchUnit dentro de `mvn verify` ([ADR-0025](adr/0025-arquitectura-hexagonal.md)) con pruebas negativas | Una regla no se relaja: se corrige el código o se escribe un ADR |
 | Análisis estático (SAST) | CodeQL (Java y los propios workflows), consultas `security-extended`, semanal | Gratis en repos públicos |
@@ -21,7 +21,7 @@ promoción está escrito y validado en sintaxis, pero aún no se ha ejecutado de
 | SBOM | CycloneDX (grafo Maven) y SPDX (imagen, con syft) como artefactos; SPDX adjunto firmado en el release | |
 | Firma y procedencia | cosign sin clave (OIDC de GitHub) + atestaciones de procedencia y de SBOM | Se verifica al publicar y otra vez al promover |
 | Registro de imágenes | **GitHub Container Registry (ghcr.io)** | No necesita ningún token adicional: usa el `GITHUB_TOKEN` del workflow |
-| Cadena de acciones | Todas las acciones fijadas por SHA, actualizadas por Dependabot | Una etiqueta móvil comprometida no puede inyectar código |
+| Cadena de acciones | Todas las acciones fijadas por SHA; se actualizan a mano ([ADR-0044](adr/0044-dependencias-sin-pr-automaticas.md)) | Una etiqueta móvil comprometida no puede inyectar código |
 
 **Docker Hub:** no hace falta. GHCR evita guardar un token externo. Si algún día se quisiera Docker Hub habría que crear un
 secret `DOCKERHUB_TOKEN` con un token de solo escritura de ese repositorio, nunca la contraseña de la cuenta.
@@ -48,7 +48,7 @@ falla si cualquiera de los anteriores falló.
 | Image | Construye la imagen, escaneo de vulnerabilidades, SBOM SPDX, arranque real contra PostgreSQL y comprobación de usuario no root |
 | Code quality | SonarQube Cloud (solo si está activado) |
 
-Aparte: `codeql.yml` (SAST) y `dependabot.yml` (PRs semanales de Maven, acciones, Docker y Terraform).
+Aparte: `codeql.yml` (SAST) y `dependabot.yml` (PRs semanales de versiones, **apagadas**: [ADR-0044](adr/0044-dependencias-sin-pr-automaticas.md)).
 
 **Resultados del primer escaneo (y arreglos):** 14 vulnerabilidades HIGH reales en las dependencias de la imagen (Jackson,
 Micrometer, el driver de PostgreSQL, Spring Boot y spring-expression), corregidas subiendo Spring Boot a 3.5.14 y fijando

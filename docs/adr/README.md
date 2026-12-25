@@ -47,3 +47,4 @@ Cada fila de «Decisiones cerradas» del [brief](../brief.md) tiene su ADR (0001
 | [0041](0041-comision-fija-en-el-modelo-de-costes.md) | Comisión fija por operación en el modelo de costes (1 por defecto, por ISIN, pagada encima de la compra) |
 | [0042](0042-rendimiento-de-un-agente-en-la-pantalla.md) | Rendimiento de un agente en la pantalla: rutas de solo lectura, series de valor, efectivo, invertido y comisiones (estimadas) |
 | [0043](0043-pantalla-con-panel-y-navegacion-lateral.md) | Pantalla con panel de control, navegación lateral, estado del bot e informe fiscal |
+| [0044](0044-dependencias-sin-pr-automaticas.md) | Dependencias sin PR automáticas: Dependabot apagado para versiones y excepción temporal de CVE-2026-59282 |

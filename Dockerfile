@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Base images are pinned by digest (reproducible). Dependabot proposes updates to the tag and digest.
+# Base images are pinned by digest (reproducible). Update the tag and digest by hand (ADR-0044).
 
 FROM maven:3.9-eclipse-temurin-21@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320 AS build
 WORKDIR /src
